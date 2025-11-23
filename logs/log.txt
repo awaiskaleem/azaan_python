@@ -1,20 +1,14 @@
-2025-04-13 20:09:06:288 azaanLogger INFO Initiating startup time...
-2025-04-13 20:09:06:290 azaanLogger INFO Playing an audio now startup
-2025-04-13 20:09:12:368 urllib3.connectionpool DEBUG Starting new HTTP connection (1): www.muslimpro.com:80
-2025-04-13 20:09:12:489 urllib3.connectionpool DEBUG http://www.muslimpro.com:80 "GET /muslimprowidget.js?cityid=2673730&Convention=Stockholm&timeformat=24 HTTP/1.1" 301 None
-2025-04-13 20:09:12:504 urllib3.connectionpool DEBUG Starting new HTTPS connection (1): www.muslimpro.com:443
-2025-04-13 20:09:13:335 urllib3.connectionpool DEBUG https://www.muslimpro.com:443 "GET /muslimprowidget.js?cityid=2673730&Convention=Stockholm&timeformat=24 HTTP/1.1" 301 None
-2025-04-13 20:09:13:352 urllib3.connectionpool DEBUG Starting new HTTPS connection (1): prayer-times.muslimpro.com:443
-2025-04-13 20:09:13:844 urllib3.connectionpool DEBUG https://prayer-times.muslimpro.com:443 "GET /muslimprowidget.js?cityid=2673730&Convention=Stockholm&timeformat=24 HTTP/1.1" 200 None
-2025-04-13 20:09:13:925 azaanLogger INFO Extracted Prayer Times: {'Fajr': '03:28', 'Sunrise': '05:32', 'Dhuhr': '12:53', 'Asr': '16:39', 'Maghrib': '20:05', 'Isha&#39;a': '21:53'}
-2025-04-13 20:09:13:926 azaanLogger INFO Playing an audio now startup
-2025-04-13 20:10:14:942 azaanLogger INFO Initiating startup time...
-2025-04-13 20:10:14:943 azaanLogger INFO Playing an audio now startup
-2025-04-13 20:10:20:998 urllib3.connectionpool DEBUG Starting new HTTP connection (1): www.muslimpro.com:80
-2025-04-13 20:10:21:115 urllib3.connectionpool DEBUG http://www.muslimpro.com:80 "GET /muslimprowidget.js?cityid=2673730&Convention=Stockholm&timeformat=24 HTTP/1.1" 301 None
-2025-04-13 20:10:21:127 urllib3.connectionpool DEBUG Starting new HTTPS connection (1): www.muslimpro.com:443
-2025-04-13 20:10:22:225 urllib3.connectionpool DEBUG https://www.muslimpro.com:443 "GET /muslimprowidget.js?cityid=2673730&Convention=Stockholm&timeformat=24 HTTP/1.1" 301 None
-2025-04-13 20:10:22:259 urllib3.connectionpool DEBUG Starting new HTTPS connection (1): prayer-times.muslimpro.com:443
-2025-04-13 20:10:22:940 urllib3.connectionpool DEBUG https://prayer-times.muslimpro.com:443 "GET /muslimprowidget.js?cityid=2673730&Convention=Stockholm&timeformat=24 HTTP/1.1" 200 None
-2025-04-13 20:10:23:20 azaanLogger INFO Extracted Prayer Times: {'Fajr': '03:28', 'Sunrise': '05:32', 'Dhuhr': '12:53', 'Asr': '16:39', 'Maghrib': '20:05', 'Isha&#39;a': '21:53'}
-2025-04-13 20:10:23:22 azaanLogger INFO Playing an audio now startup
+2025-11-23 20:27:05:684 urllib3.connectionpool DEBUG Starting new HTTPS connection (1): api.aladhan.com:443
+2025-11-23 20:27:05:992 urllib3.connectionpool DEBUG https://api.aladhan.com:443 "GET /v1/timingsByCity?city=Stockholm&country=Sweden&method=2 HTTP/1.1" 302 None
+2025-11-23 20:27:06:67 urllib3.connectionpool DEBUG https://api.aladhan.com:443 "GET /v1/timingsByCity/23-11-2025?city=Stockholm&country=Sweden&method=2 HTTP/1.1" 200 1376
+2025-11-23 20:27:06:90 azaanLogger INFO Extracted Prayer Times: {'Fajr': '05:54', 'Sunrise': '08:00', 'Zuhr': '11:34', 'Asr': '12:54', 'Maghrib': '15:07', 'Isha': '17:14'}
+2025-11-23 20:27:06:92 azaanLogger INFO Playing an audio now startup
+2025-11-23 20:27:27:431 azaanLogger INFO Initiating startup time...
+2025-11-23 20:27:27:433 azaanLogger INFO Playing an audio now startup
+2025-11-23 20:27:33:497 urllib3.connectionpool DEBUG Starting new HTTPS connection (1): api.aladhan.com:443
+2025-11-23 20:27:33:793 urllib3.connectionpool DEBUG https://api.aladhan.com:443 "GET /v1/timingsByCity?city=Stockholm&country=Sweden&method=2 HTTP/1.1" 302 None
+2025-11-23 20:27:33:872 urllib3.connectionpool DEBUG https://api.aladhan.com:443 "GET /v1/timingsByCity/23-11-2025?city=Stockholm&country=Sweden&method=2 HTTP/1.1" 200 1376
+2025-11-23 20:27:33:896 azaanLogger INFO Extracted Prayer Times: {'Fajr': '20:28', 'Sunrise': '08:00', 'Zuhr': '11:34', 'Asr': '12:54', 'Maghrib': '15:07', 'Isha': '17:14'}
+2025-11-23 20:27:33:898 azaanLogger INFO Playing an audio now startup
+2025-11-23 20:28:09:938 azaanLogger INFO Initiating Fajr time...
+2025-11-23 20:28:09:939 azaanLogger INFO Playing an audio now Fajr
