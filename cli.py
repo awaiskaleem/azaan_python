@@ -38,7 +38,12 @@ def cmd_test(args):
     ut.remote.refresh(force=True)
     note = " (muted in S3 config, playing anyway for the test)" if ut.remote.is_muted(args.prayer) else ""
     print(f"Playing test call: {args.prayer} at volume {ut.effective_volume()}{note}")
-    ut.play_audio(args.prayer)
+    try:
+        ut.play_audio(args.prayer)
+    except NotImplementedError as e:
+        # pygame raises this when its SDL audio libraries are missing on the system
+        print(f"Audio not available: {e}\nRun `make setup` to install the system audio libraries.", file=sys.stderr)
+        return 1
     return 0
 
 

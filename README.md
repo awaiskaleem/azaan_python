@@ -4,12 +4,22 @@
 
 ## Setup
 
+On a new Pi, run this once. It installs the SDL2 audio libraries that pygame needs, plus the Python packages:
+
 ```sh
-pipenv install
-make run        # or: pipenv run python azaan.py
+make setup
 ```
 
-The script runs an infinite loop and is meant to stay running in the background (see `startup.sh`).
+After that, `git pull` is all you need for updates. System libraries aren't affected by pulls, so only run `make setup` again on a fresh SD card or a new Pi.
+
+Start the scheduler:
+
+```sh
+./startup.sh    # runs in the background on the Pi, using the pipenv Python
+make run        # or in the foreground, for debugging
+```
+
+The script runs an infinite loop and is meant to stay running.
 
 ### Location
 

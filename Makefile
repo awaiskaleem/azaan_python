@@ -1,10 +1,16 @@
 PYTHON ?= pipenv run python
 PRAYER ?= Zuhr
 
-.PHONY: help run volume test-azaan sync config deploy-setup deploy-config
+.PHONY: help setup run volume test-azaan sync config deploy-setup deploy-config
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-14s %s\n", $$1, $$2}'
+
+setup: ## One-time per Pi: install system audio libraries and Python packages
+	sudo apt-get update
+	sudo apt-get install -y libsdl2-2.0-0 libsdl2-mixer-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 libportmidi0
+	pipenv install
+	@$(PYTHON) -c "import pygame.mixer" && echo "Setup OK: audio libraries available"
 
 run: ## Start the scheduler in the foreground
 	$(PYTHON) azaan.py
