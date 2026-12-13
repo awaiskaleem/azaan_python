@@ -9,7 +9,7 @@ from helpers.logger import logger
 
 # environment constants
 
-ENV = yaml.safe_load(Path('/home/awais/Desktop/azaan_python/helpers/env.yaml').read_text())
+ENV = yaml.safe_load((Path(__file__).resolve().parent / 'helpers' / 'env.yaml').read_text())
 ut = Utils(ENV)
 
 
@@ -18,6 +18,7 @@ def todays_scheduler():
     ut.play_audio('startup')
     ut.get_prayer_times()
     while True:
+        ut.reload_prayer_times_if_changed()
         now = datetime.datetime.now()
         
         # ut.prayer_dict['Fajr'] = now.strftime('%H:%M')

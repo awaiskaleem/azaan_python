@@ -1,8 +1,11 @@
 import logging
+from pathlib import Path
+
+LOG_FILE = Path(__file__).resolve().parent.parent / "logs" / "log.txt"
 
 logging.basicConfig(
                     handlers=[
-                    logging.FileHandler("/home/awais/Desktop/azaan_python/logs/log.txt"),
+                    logging.FileHandler(LOG_FILE),
                     logging.StreamHandler()
                     ],
                     format='%(asctime)s:%(msecs)d %(name)s %(levelname)s %(message)s',
