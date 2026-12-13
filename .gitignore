@@ -131,3 +131,7 @@ dmypy.json
 # Runtime state (volume, synced prayer times)
 state/*
 !state/.gitkeep
+
+# Runtime log (written on the Pi)
+logs/*
+!logs/.gitkeep
