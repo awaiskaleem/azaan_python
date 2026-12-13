@@ -1,5 +1,9 @@
 PYTHON ?= pipenv run python
 PRAYER ?= Zuhr
+# Commands that play sound run as root with the pipenv Python, exactly like startup.sh,
+# so audio goes straight to the sound card (as a normal user it would go through
+# PulseAudio, which has its own mute and may be routed to HDMI).
+PLAY_PYTHON ?= sudo $$(pipenv --py)
 
 .PHONY: help setup run volume test-azaan sync config deploy-setup deploy-config
 
@@ -13,13 +17,13 @@ setup: ## One-time per Pi: install system audio libraries and Python packages
 	@$(PYTHON) -c "import pygame.mixer" && echo "Setup OK: audio libraries available"
 
 run: ## Start the scheduler in the foreground
-	$(PYTHON) azaan.py
+	$(PLAY_PYTHON) azaan.py
 
 volume: ## Show volume, or set it with LEVEL=1-100
 	@$(PYTHON) cli.py volume $(LEVEL)
 
 test-azaan: ## Play a call now (PRAYER=Fajr|Sunrise|Zuhr|Asr|Maghrib|Isha|qadha)
-	@$(PYTHON) cli.py test $(PRAYER)
+	@$(PLAY_PYTHON) cli.py test $(PRAYER)
 
 sync: ## Fetch today's prayer times now
 	@$(PYTHON) cli.py sync
