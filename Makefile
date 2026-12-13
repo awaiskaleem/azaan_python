@@ -5,14 +5,14 @@ PRAYER ?= Zuhr
 # PulseAudio, which has its own mute and may be routed to HDMI).
 PLAY_PYTHON ?= sudo $$(pipenv --py)
 
-.PHONY: help setup run volume test-azaan sync config deploy-setup deploy-config
+.PHONY: help setup run volume test-azaan usb-on usb-off sync config deploy-setup deploy-config
 
 help: ## Show available commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  make %-14s %s\n", $$1, $$2}'
 
 setup: ## One-time per Pi: install system audio libraries and Python packages
 	sudo apt-get update
-	sudo apt-get install -y libsdl2-2.0-0 libsdl2-mixer-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 libportmidi0
+	sudo apt-get install -y libsdl2-2.0-0 libsdl2-mixer-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 libportmidi0 uhubctl
 	pipenv install
 	@$(PYTHON) -c "import pygame.mixer" && echo "Setup OK: audio libraries available"
 
@@ -24,6 +24,12 @@ volume: ## Show volume, or set it with LEVEL=1-100
 
 test-azaan: ## Play a call now (PRAYER=Fajr|Sunrise|Zuhr|Asr|Maghrib|Isha|qadha)
 	@$(PLAY_PYTHON) cli.py test $(PRAYER)
+
+usb-on: ## Power the USB ports on (speaker, keyboard, mouse) until the next sound ends
+	@$(PLAY_PYTHON) cli.py usb on
+
+usb-off: ## Power the USB ports off
+	@$(PLAY_PYTHON) cli.py usb off
 
 sync: ## Fetch today's prayer times now
 	@$(PYTHON) cli.py sync

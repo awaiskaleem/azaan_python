@@ -10,6 +10,7 @@ import requests
 from pygame import mixer
 
 from helpers.logger import logger
+from helpers.usb_power import UsbPower
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE_DIR = ROOT / 'state'
@@ -173,6 +174,7 @@ class Utils:
         self.prayer_dict = {}
         self._prayer_times_mtime = None
         self.remote = RemoteConfig(env)
+        self.usb = UsbPower(env)
 
     def effective_volume(self):
         """S3 config volume if set, otherwise the local `make volume` setting."""
@@ -184,6 +186,11 @@ class Utils:
         return path if path.is_absolute() else ROOT / path
 
     def play_audio(self, audio_name, loop=1):
+        # USB powers the speaker; it is only switched on around each sound (see usb_power.py).
+        with self.usb.powered():
+            self._play(audio_name, loop)
+
+    def _play(self, audio_name, loop=1):
         volume = self.effective_volume()
         system_level = self.env.get('audio', {}).get('system_volume')
         if system_level:

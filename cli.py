@@ -47,6 +47,16 @@ def cmd_test(args):
     return 0
 
 
+def cmd_usb(args):
+    from helpers.usb_power import UsbPower
+    usb = UsbPower(ENV)
+    if not usb.set(args.state == 'on'):
+        print("Could not switch USB power, see logs/log.txt", file=sys.stderr)
+        return 1
+    print(f"USB power {args.state}" + (" (the next sound will switch it off again afterwards)" if args.state == 'on' and usb.enabled else ""))
+    return 0
+
+
 def cmd_config(_args):
     remote = RemoteConfig(ENV)
     fetched = remote.refresh(force=True)
@@ -83,6 +93,10 @@ def main():
     p = sub.add_parser('test', help='play a prayer call now')
     p.add_argument('prayer', nargs='?', default='Zuhr', choices=PRAYERS)
     p.set_defaults(func=cmd_test)
+
+    p = sub.add_parser('usb', help='switch USB power (speaker, keyboard, mouse) on or off')
+    p.add_argument('state', choices=['on', 'off'])
+    p.set_defaults(func=cmd_usb)
 
     p = sub.add_parser('config', help='show the volume/mute config read from S3')
     p.set_defaults(func=cmd_config)
