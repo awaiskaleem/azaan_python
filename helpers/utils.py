@@ -1,5 +1,7 @@
 import json
 import os
+import re
+import subprocess
 import time
 from datetime import date, datetime
 from pathlib import Path
@@ -79,6 +81,41 @@ def validate_config(data):
     return {'volume': volume, 'mute': {p: mute.get(p, False) for p in PRAYERS}}
 
 
+def _amixer(*args):
+    return subprocess.run(['amixer', *args], capture_output=True, text=True, timeout=10, check=True).stdout
+
+
+def set_system_output(level):
+    """Unmute every ALSA playback control and set it to `level`%.
+
+    The program's own volume (S3 config) is applied on top of this, so with level=100
+    the S3 volume is the real loudness, even if someone muted the Pi by hand.
+    """
+    try:
+        cards = re.findall(r'^\s*(\d+) \[', Path('/proc/asound/cards').read_text(), re.M)
+    except FileNotFoundError:
+        return  # not Linux/ALSA (e.g. developing on a Mac)
+    for card in cards:
+        try:
+            controls = re.findall(r"Simple mixer control '([^']+)',0", _amixer('-c', card, 'scontrols'))
+            for control in controls:
+                caps = re.search(r'Capabilities:(.*)', _amixer('-c', card, 'sget', control))
+                caps = caps.group(1).split() if caps else []
+                args = []
+                if 'pvolume' in caps or 'volume' in caps:
+                    args.append(f'{level}%')
+                if 'pswitch' in caps or 'switch' in caps:
+                    args.append('unmute')
+                if args:
+                    _amixer('-q', '-c', card, 'sset', control, *args)
+                    logger.info(f"System audio card {card} '{control}': {' '.join(args)}")
+        except FileNotFoundError:
+            logger.warning("amixer not found; install alsa-utils to control system volume")
+            return
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            logger.warning(f"Could not set system volume on card {card}: {e}")
+
+
 class RemoteConfig:
     """Volume and per-prayer mute settings read from a JSON file on S3.
 
@@ -148,6 +185,9 @@ class Utils:
 
     def play_audio(self, audio_name, loop=1):
         volume = self.effective_volume()
+        system_level = self.env.get('audio', {}).get('system_volume')
+        if system_level:
+            set_system_output(system_level)
         logger.info(f"Playing an audio now {audio_name} at volume {volume}")
         mixer.init()
         fs = self.env['file_system']
