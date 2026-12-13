@@ -9,7 +9,7 @@ os.environ.setdefault('PYGAME_HIDE_SUPPORT_PROMPT', '1')
 import yaml  # noqa: E402
 
 from helpers.utils import (  # noqa: E402
-    MAX_VOLUME, MIN_VOLUME, PRAYER_TIMES_FILE, Utils, get_volume, set_volume,
+    MAX_VOLUME, MIN_VOLUME, PRAYER_TIMES_FILE, RemoteConfig, Utils, get_volume, set_volume,
 )
 
 ENV = yaml.safe_load((Path(__file__).resolve().parent / 'helpers' / 'env.yaml').read_text())
@@ -17,20 +17,41 @@ PRAYERS = ['Fajr', 'Sunrise', 'Zuhr', 'Asr', 'Maghrib', 'Isha', 'qadha']
 
 
 def cmd_volume(args):
-    if args.level is None:
-        print(f"Current volume: {get_volume()}")
-        return 0
-    try:
-        print(f"Volume set to {set_volume(args.level)}")
-    except ValueError as e:
-        print(e, file=sys.stderr)
-        return 1
+    remote = RemoteConfig(ENV)
+    remote.refresh(force=True)
+    if args.level is not None:
+        try:
+            print(f"Local volume set to {set_volume(args.level)}")
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+    if remote.volume():
+        print(f"Volume in use: {remote.volume()} (from S3 config, which takes precedence)")
+        print(f"Local fallback: {get_volume()} (used only if the S3 config has no volume)")
+    else:
+        print(f"Volume in use: {get_volume()} (local)")
     return 0
 
 
 def cmd_test(args):
-    print(f"Playing test call: {args.prayer} at volume {get_volume()}")
-    Utils(ENV).play_audio(args.prayer)
+    ut = Utils(ENV)
+    ut.remote.refresh(force=True)
+    note = " (muted in S3 config, playing anyway for the test)" if ut.remote.is_muted(args.prayer) else ""
+    print(f"Playing test call: {args.prayer} at volume {ut.effective_volume()}{note}")
+    ut.play_audio(args.prayer)
+    return 0
+
+
+def cmd_config(_args):
+    remote = RemoteConfig(ENV)
+    fetched = remote.refresh(force=True)
+    if not fetched:
+        print(f"No remote config available from {remote.url}", file=sys.stderr)
+        return 1
+    print(f"Remote config ({remote.url}):")
+    print(f"  volume   {fetched['volume'] or f'not set, using local {get_volume()}'}")
+    for name, muted in fetched['mute'].items():
+        print(f"  {name:<8} {'MUTED' if muted else 'on'}")
     return 0
 
 
@@ -57,6 +78,9 @@ def main():
     p = sub.add_parser('test', help='play a prayer call now')
     p.add_argument('prayer', nargs='?', default='Zuhr', choices=PRAYERS)
     p.set_defaults(func=cmd_test)
+
+    p = sub.add_parser('config', help='show the volume/mute config read from S3')
+    p.set_defaults(func=cmd_config)
 
     p = sub.add_parser('sync', help='fetch today\'s prayer times now')
     p.set_defaults(func=cmd_sync)

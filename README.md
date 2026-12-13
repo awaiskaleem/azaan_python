@@ -41,11 +41,11 @@ Run `make help` to list every command. All of them work while the scheduler is r
 One volume level (1–100) applies to every call: the azaan, the reminder, the startup sound and the hourly bell.
 
 ```sh
-make volume              # show the current volume
-make volume LEVEL=60     # set the volume to 60
+make volume              # show the volume in use and where it comes from
+make volume LEVEL=60     # set the local volume to 60
 ```
 
-The level is saved in `state/settings.json` and is read again before each call. The default is 100.
+The volume in the [S3 config](#remote-config-s3) takes precedence. The local level, saved in `state/settings.json`, is used only when the S3 config has no `volume`. The level is read again before each call, and the default is 100.
 
 ### Test a prayer call
 
@@ -67,6 +67,56 @@ make sync
 The times are saved to `state/prayer_times.json`, and the running scheduler picks them up within about 15 seconds. The scheduler also syncs on its own at 00:01, 01:00, 02:00 and 12:00.
 
 > The commands use `pipenv run python` by default. To use another interpreter, pass it in: `make sync PYTHON=python3`.
+
+## Remote config (S3)
+
+Volume and per-prayer mute are controlled by a JSON file on S3, so you can change them without logging in to the Pi.
+
+**File:** [deploy/config.json](deploy/config.json), published at `https://awaisk-azaan-pi-config.s3.amazonaws.com/config.json`
+
+```json
+{
+  "volume": 100,
+  "mute": {
+    "Fajr": false,
+    "Sunrise": false,
+    "Zuhr": false,
+    "Asr": false,
+    "Maghrib": false,
+    "Isha": false
+  }
+}
+```
+
+- `volume` is a whole number from 1 to 100. It applies to every sound the program plays.
+- `mute` holds one entry per prayer, and all of them are `false` (playing) by default. Setting one to `true` silences that prayer's azaan and its 10-minute reminder. The hourly bell is not affected.
+
+### Changing the config
+
+Do this from your own machine, which has AWS credentials, never from the Pi:
+
+```sh
+# edit deploy/config.json, then:
+make deploy-config      # validates the JSON and uploads it
+make config             # shows what the Pi will read
+```
+
+The Pi re-reads the file every 5 minutes, and again right before each prayer call and reminder. If S3 can't be reached, the Pi uses the last good copy (`state/remote_config.json`). If it has never downloaded a copy, every prayer plays at the local volume. An invalid file is ignored and the previous config stays in use.
+
+### Security
+
+- **No credentials on the Pi.** The Pi reads the file with a plain HTTPS GET. It has no AWS credentials and no AWS SDK, and it never needs any. The deploy scripts refuse to run on a Raspberry Pi.
+- **Public read on one file only.** The bucket policy ([deploy/bucket-policy.json](deploy/bucket-policy.json)) allows anonymous `GetObject` on `config.json` only. Listing, writing, deleting, other files, ACL changes and plain-HTTP requests are all denied.
+- **Versioning is on**, so a bad upload can be rolled back in the S3 console. Old versions are not public.
+
+### One-time setup
+
+This has already been done, and the script is safe to re-run:
+
+```sh
+make deploy-setup       # creates/updates the bucket, its policy and versioning
+make deploy-config
+```
 
 ## Logs
 

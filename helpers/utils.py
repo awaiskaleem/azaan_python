@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 STATE_DIR = ROOT / 'state'
 SETTINGS_FILE = STATE_DIR / 'settings.json'
 PRAYER_TIMES_FILE = STATE_DIR / 'prayer_times.json'
+REMOTE_CONFIG_CACHE = STATE_DIR / 'remote_config.json'
+
+PRAYERS = ('Fajr', 'Sunrise', 'Zuhr', 'Asr', 'Maghrib', 'Isha')
 
 DEFAULT_VOLUME = 100
 MIN_VOLUME = 1
@@ -53,6 +56,74 @@ def set_volume(level):
     return level
 
 
+def validate_config(data):
+    """Check a remote config and return it normalised. Raises ValueError if invalid."""
+    if not isinstance(data, dict):
+        raise ValueError("config must be a JSON object")
+
+    volume = data.get('volume')
+    if volume is not None:
+        if isinstance(volume, bool) or not isinstance(volume, int) or not MIN_VOLUME <= volume <= MAX_VOLUME:
+            raise ValueError(f"volume must be a whole number {MIN_VOLUME}-{MAX_VOLUME}, got {volume!r}")
+
+    mute = data.get('mute', {})
+    if not isinstance(mute, dict):
+        raise ValueError("mute must be an object like {\"Fajr\": false}")
+    unknown = set(mute) - set(PRAYERS)
+    if unknown:
+        raise ValueError(f"unknown prayer(s) in mute: {sorted(unknown)}; expected {list(PRAYERS)}")
+    for name, value in mute.items():
+        if not isinstance(value, bool):
+            raise ValueError(f"mute.{name} must be true or false, got {value!r}")
+
+    return {'volume': volume, 'mute': {p: mute.get(p, False) for p in PRAYERS}}
+
+
+class RemoteConfig:
+    """Volume and per-prayer mute settings read from a JSON file on S3.
+
+    The last good copy is cached in state/, so the Pi keeps working when offline.
+    """
+
+    def __init__(self, env):
+        rc = env.get('remote_config', {}) or {}
+        self.url = rc.get('url')
+        self.refresh_seconds = rc.get('refresh_seconds', 300)
+        self._last_fetch = 0.0
+        self.config = None
+        cached = _read_json(REMOTE_CONFIG_CACHE, None)
+        if cached is not None:
+            try:
+                self.config = validate_config(cached)
+            except ValueError:
+                pass
+
+    def refresh(self, force=False):
+        if not self.url:
+            return self.config
+        if not force and time.time() - self._last_fetch < self.refresh_seconds:
+            return self.config
+        self._last_fetch = time.time()
+        try:
+            response = requests.get(self.url, timeout=5, headers={'Cache-Control': 'no-cache'})
+            response.raise_for_status()
+            config = validate_config(response.json())
+        except Exception as e:
+            logger.warning(f"Could not read remote config ({e}); using {'cached copy' if self.config else 'local defaults'}")
+            return self.config
+        if config != self.config:
+            logger.info(f"Remote config loaded: {config}")
+            _write_json(REMOTE_CONFIG_CACHE, config)
+        self.config = config
+        return self.config
+
+    def volume(self):
+        return (self.config or {}).get('volume')
+
+    def is_muted(self, prayer):
+        return bool((self.config or {}).get('mute', {}).get(prayer, False))
+
+
 class Utils:
     def __init__(self, env):
         self.env = env
@@ -64,6 +135,11 @@ class Utils:
         self.method = loc.get("method", 2)
         self.prayer_dict = {}
         self._prayer_times_mtime = None
+        self.remote = RemoteConfig(env)
+
+    def effective_volume(self):
+        """S3 config volume if set, otherwise the local `make volume` setting."""
+        return self.remote.volume() or get_volume()
 
     @staticmethod
     def _resolve(path):
@@ -71,7 +147,7 @@ class Utils:
         return path if path.is_absolute() else ROOT / path
 
     def play_audio(self, audio_name, loop=1):
-        volume = get_volume()
+        volume = self.effective_volume()
         logger.info(f"Playing an audio now {audio_name} at volume {volume}")
         mixer.init()
         fs = self.env['file_system']

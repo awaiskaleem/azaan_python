@@ -1,0 +1,11 @@
+{
+  "volume": 100,
+  "mute": {
+    "Fajr": false,
+    "Sunrise": false,
+    "Zuhr": false,
+    "Asr": false,
+    "Maghrib": false,
+    "Isha": false
+  }
+}
